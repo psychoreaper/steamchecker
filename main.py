@@ -5,10 +5,10 @@ import requests
 from pathlib import Path
 
 
-def read_reg(ep, p = r"", k = ''):
+def read_reg(hkey, subkey = r"", element =""):
     try:
-        key = winreg.OpenKeyEx(ep, p)
-        value = winreg.QueryValueEx(key,k)
+        key = winreg.OpenKeyEx(hkey, subkey)
+        value = winreg.QueryValueEx(key, element)
         if key:
             winreg.CloseKey(key)
         return value[0]
@@ -18,10 +18,10 @@ def read_reg(ep, p = r"", k = ''):
 
 
 def get_steam_path():
-        path_for_wow6432 = str(read_reg(ep = winreg.HKEY_LOCAL_MACHINE, p = r"SOFTWARE\Wow6432Node\Valve\Steam", k = 'InstallPath'))+r"\logs\content_log.txt"
+        path_for_wow6432 = str(read_reg(hkey= winreg.HKEY_LOCAL_MACHINE, subkey=r"SOFTWARE\Wow6432Node\Valve\Steam", element="InstallPath")) + r"\logs\content_log.txt"
         if path_for_wow6432:
             return path_for_wow6432
-        path_for_else = str(read_reg(ep = winreg.HKEY_LOCAL_MACHINE, p = r"SOFTWARE\Valve\Steam", k = 'InstallPath'))+r"\logs\content_log.txt"
+        path_for_else = str(read_reg(hkey= winreg.HKEY_LOCAL_MACHINE, subkey=r"SOFTWARE\Valve\Steam", element="InstallPath")) + r"\logs\content_log.txt"
         return path_for_else
 
 def get_game_name(app_id):
@@ -32,7 +32,7 @@ def get_game_name(app_id):
     return "[имя не определено]"
 
 
-def parce_new_data(data):
+def parse_new_data(data):
     lines = data.split("\n")
     last_app_id = ""
     game_name = ""
@@ -74,28 +74,27 @@ def check_steam(file_path):
     while time.time() - start_time < 60 * 5 + 1:
         try:
             current_size = file_path.stat().st_size
-
-            if current_size > last_size:
-                with file_path.open("r") as file:
-                    file.seek(last_size)
-                    new_data = file.read()
-                    if new_data != "":
-                        last_size = current_size
-
-                        parce_new_data(new_data)
-
-            if current_size < last_size:
-                last_size = 0
-
         except FileNotFoundError:
             print("Лог не найден")
             break
+
+        if current_size > last_size:
+            with file_path.open("r") as file:
+                file.seek(last_size)
+                new_data = file.read()
+                if new_data != "":
+                    last_size = current_size
+
+                    parse_new_data(new_data)
+
+            if current_size < last_size:
+                last_size = 0
 
         time.sleep(60)
         print("60 секунд прошло")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     content_log_path = get_steam_path()
     if content_log_path:
         check_steam(Path(content_log_path))
