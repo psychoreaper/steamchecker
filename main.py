@@ -36,18 +36,18 @@ def parse_new_data(data):
     lines = data.split("\n")
     last_app_id = ""
     game_name = ""
+    new_data = ""
     for line in lines:
         app_id_pattern = re.compile(r"AppID\s+(\d+)")
         app_id_match = app_id_pattern.search(line)
         if app_id_match and last_app_id != app_id_match.group(1):
             last_app_id = app_id_match.group(1)
             game_name = get_game_name(app_id_match.group(1))
-            print("Обновление статуса игры:", )
 
         speed_pattern = re.compile(r"([\d.]+)\s*(Kbps|Mbps)")
         speed_match = speed_pattern.search(line)
         if speed_match:
-            print(f"{game_name} скачивается/обновляется. Скорость: {speed_match.group(0)}")
+            new_data += f"{game_name} скачивается/обновляется. Скорость: {speed_match.group(0)}\n"
 
         status_update_pattern = re.compile(r"Update Started")
         status_suspend_pattern = re.compile(r"(Suspended)")
@@ -59,13 +59,15 @@ def parse_new_data(data):
         status_running_match = status_running_pattern.search(line)
 
         if status_update_match and not status_suspend_match:
-            print(f"Загрузка {game_name} началась или продолжилась в {line[1:20]}")
+            new_data += f"Загрузка {game_name} началась или продолжилась в {line[1:20]}\n"
         if status_suspend_match:
-            print(f"Загрузка {game_name} остановилась в {line[1:20]}")
+            new_data += f"Загрузка {game_name} остановилась в {line[1:20]}\n"
         if status_installed_match and not status_running_match:
-            print(f"Загрузка {game_name} завершилась в {line[1:20]}")
+            new_data += f"Загрузка {game_name} завершилась в {line[1:20]}\n"
         if status_running_match:
-            print(f"Игра {game_name} запущена в {line[1:20]}")
+            new_data += f"Игра {game_name} запущена в {line[1:20]}\n"
+
+    return new_data
 
 
 def check_steam(file_path):
@@ -85,7 +87,7 @@ def check_steam(file_path):
                 if new_data != "":
                     last_size = current_size
 
-                    parse_new_data(new_data)
+                    print(parse_new_data(new_data))
 
             if current_size < last_size:
                 last_size = 0
